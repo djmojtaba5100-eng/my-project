@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ماشین حساب درصد هوشمند</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --card: #1e293b;
+    --card-border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #22c55e;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --btn: #1f2937;
+    --btn-hover: #374151;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  body {
+    margin: 0;
+    padding: 12px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Tahoma, "Vazirmatn", sans-serif;
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .header {
+    background: var(--surface);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .subtitle {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .badge {
+    font-size: 11px;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+
+  .mode-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 6px;
+  }
+
+  .mode-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 7px 4px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .mode-btn.active {
+    background: var(--accent);
+    color: #061220;
+  }
+
+  .display-box {
+    background: var(--surface);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .expr-line {
+    min-height: 20px;
+    font-size: 13px;
+    color: var(--muted);
+    direction: ltr;
+    text-align: left;
+    overflow-x: auto;
+    white-space: nowrap;
+    font-family: Consolas, monospace;
+  }
+
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .base-tag {
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.12);
+    padding: 3px 8px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  .main-val {
+    font-size: 28px;
+    font-weight: 700;
+    direction: ltr;
+    text-align: left;
+    overflow-x: auto;
+    white-space: nowrap;
+    font-family: Consolas, monospace;
+  }
+
+  .pct-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pct-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .pct-card:active {
+    transform: scale(0.99);
+    border-color: var(--accent);
+  }
+
+  .pct-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .pct-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    direction: ltr;
+    text-align: right;
+  }
+
+  .pct-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pct-val {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent-2);
+    direction: ltr;
+    font-family: Consolas, monospace;
+  }
+
+  .del-btn {
+    background: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .add-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .add-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+  }
+
+  .add-btn {
+    background: var(--accent-2);
+    color: #052e16;
+    border: none;
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-weight: 700;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    direction: ltr;
+  }
+
+  .key {
+    background: var(--btn);
+    border: 1px solid var(--card-border);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 13px 6px;
+    font-size: 18px;
+    font-weight: 700;
+    font-family: Consolas, sans-serif;
+    cursor: pointer;
+    transition: 0.1s;
+  }
+
+  .key:active {
+    background: var(--btn-hover);
+    transform: scale(0.97);
+  }
+
+  .key.op {
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.1);
+  }
+
+  .key.clr {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.12);
+    font-size: 15px;
+  }
+
+  .key.eq {
+    background: var(--accent);
+    color: #061220;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #4ade80;
+    border: 1px solid #22c55e;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 99;
+  }
+
+  .toast.show {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div>
+      <div class="title">ماشین حساب درصد هوشمند</div>
+      <div class="subtitle">محاسبه سریع جمع درصدها تا ۲ رقم اعشار</div>
+    </div>
+    <div class="badge">آفلاین</div>
+  </div>
+
+  <div class="mode-bar">
+    <button class="mode-btn active" data-mode="dec2" onclick="setMode('dec2')">۲ اعشار</button>
+    <button class="mode-btn" data-mode="round" onclick="setMode('round')">گرد شده</button>
+    <button class="mode-btn" data-mode="ceil" onclick="setMode('ceil')">گرد به بالا</button>
+    <button class="mode-btn" data-mode="floor" onclick="setMode('floor')">گرد به پایین</button>
+  </div>
+
+  <div class="display-box">
+    <div class="expr-line" id="exprLine"></div>
+    <div class="result-row">
+      <span class="base-tag">عدد پایه</span>
+      <div class="main-val" id="mainVal">0</div>
+    </div>
+  </div>
+
+  <div class="pct-list" id="pctList"></div>
+
+  <div class="add-row">
+    <input type="number" step="any" class="add-input" id="customPctInput" placeholder="درصد جدید (مثلاً 15)" />
+    <button class="add-btn" onclick="addCustomPct()">+ افزودن</button>
+  </div>
+
+  <div class="keypad">
+    <button class="key clr" onclick="clearAll()">AC</button>
+    <button class="key clr" onclick="backspace()">⌫</button>
+    <button class="key op" onclick="appendToken('(')">(</button>
+    <button class="key op" onclick="appendToken(')')">)</button>
+
+    <button class="key" onclick="appendToken('7')">7</button>
+    <button class="key" onclick="appendToken('8')">8</button>
+    <button class="key" onclick="appendToken('9')">9</button>
+    <button class="key op" onclick="appendToken('/')">÷</button>
+
+    <button class="key" onclick="appendToken('4')">4</button>
+    <button class="key" onclick="appendToken('5')">5</button>
+    <button class="key" onclick="appendToken('6')">6</button>
+    <button class="key op" onclick="appendToken('*')">×</button>
+
+    <button class="key" onclick="appendToken('1')">1</button>
+    <button class="key" onclick="appendToken('2')">2</button>
+    <button class="key" onclick="appendToken('3')">3</button>
+    <button class="key op" onclick="appendToken('-')">-</button>
+
+    <button class="key" onclick="appendToken('0')">0</button>
+    <button class="key" onclick="appendToken('.')">.</button>
+    <button class="key eq" onclick="evaluateExpr()">=</button>
+    <button class="key op" onclick="appendToken('+')">+</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">کپی شد!</div>
+
+<script>
+  let expr = "";
+  let isDefaultZero = true;
+  let justEvaluated = false;
+  let mode = "dec2";
+  let percents = [23, 18, 6];
+
+  function safeEval(raw) {
+    if (!raw || !raw.trim()) return 0;
+    const cleaned = raw.replace(/[^0-9+\-*/().]/g, "");
+    if (!cleaned) return 0;
+    try {
+      const fn = new Function("return (" + cleaned + ")");
+      const val = fn();
+      return (typeof val === "number" && isFinite(val)) ? val : NaN;
+    } catch {
+      return NaN;
+    }
+  }
+
+  function getBaseNumber() {
+    if (isDefaultZero && expr === "") return 0;
+    const val = safeEval(expr);
+    return isNaN(val) ? 0 : val;
+  }
+
+  function groupThousands(str) {
+    const parts = str.split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return parts.join(".");
+  }
+
+  function formatExpr(rawExpr) {
+    return rawExpr
+      .replace(/\*/g, "×")
+      .replace(/\//g, "÷")
+      .replace(/\d+(?:\.\d+)?/g, (numStr) => groupThousands(numStr));
+  }
+
+  function formatNumber(num) {
+    if (!isFinite(num) || isNaN(num)) return "خطا";
+    let rawStr;
+    if (mode === "round") rawStr = String(Math.round(num));
+    else if (mode === "ceil") rawStr = String(Math.ceil(num));
+    else if (mode === "floor") rawStr = String(Math.floor(num));
+    else rawStr = String(Number(num.toFixed(2)));
+    return groupThousands(rawStr);
+  }
+
+  function appendToken(tok) {
+    const isOperator = ["+", "-", "*", "/"].includes(tok);
+    if (isDefaultZero) {
+      if (isOperator) {
+        expr = "0" + tok;
+      } else if (tok === ".") {
+        expr = "0.";
+      } else {
+        expr = tok;
+      }
+      isDefaultZero = false;
+      justEvaluated = false;
+      render();
+      return;
+    }
+
+    if (justEvaluated) {
+      if (isOperator) {
+        const cur = getBaseNumber();
+        expr = String(cur) + tok;
+      } else if (tok === ".") {
+        expr = "0.";
+      } else {
+        expr = tok;
+      }
+      justEvaluated = false;
+      render();
+      return;
+    }
+
+    expr += tok;
+    render();
+  }
+
+  function backspace() {
+    if (isDefaultZero) return;
+    expr = expr.slice(0, -1);
+    if (expr === "") {
+      isDefaultZero = true;
+      justEvaluated = false;
+    }
+    render();
+  }
+
+  function clearAll() {
+    expr = "";
+    isDefaultZero = true;
+    justEvaluated = false;
+    render();
+  }
+
+  function evaluateExpr() {
+    if (isDefaultZero) return;
+    const val = safeEval(expr);
+    if (!isNaN(val)) {
+      expr = String(Number(val.toFixed(8)));
+      justEvaluated = true;
+    }
+    render();
+  }
+
+  function setMode(newMode) {
+    mode = newMode;
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.mode === newMode);
+    });
+    render();
+  }
+
+  function addCustomPct() {
+    const input = document.getElementById("customPctInput");
+    const val = parseFloat(input.value);
+    if (!isNaN(val) && isFinite(val)) {
+      percents.push(val);
+      input.value = "";
+      render();
+    }
+  }
+
+  function removePct(idx, ev) {
+    ev.stopPropagation();
+    percents.splice(idx, 1);
+    render();
+  }
+
+  function copyText(txt) {
+    const plain = txt.replace(/,/g, "");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(plain).catch(() => {});
+    }
+    const toast = document.getElementById("toast");
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 1100);
+  }
+
+  function render() {
+    const exprLine = document.getElementById("exprLine");
+    const mainVal = document.getElementById("mainVal");
+    const pctList = document.getElementById("pctList");
+
+    exprLine.textContent = formatExpr(expr);
+    const base = getBaseNumber();
+    mainVal.textContent = isDefaultZero ? "0" : formatNumber(base);
+
+    pctList.innerHTML = "";
+    percents.forEach((p, i) => {
+      const added = base * (1 + p / 100);
+      const formatted = formatNumber(added);
+
+      const card = document.createElement("div");
+      card.className = "pct-card";
+      card.onclick = () => copyText(formatted);
+
+      card.innerHTML = `
+        <div>
+          <div class="pct-label">جمع با ${p}٪</div>
+          <div class="pct-sub">${formatNumber(base)} + ${p}%</div>
+        </div>
+        <div class="pct-right">
+          <div class="pct-val">${formatted}</div>
+          <button class="del-btn" onclick="removePct(${i}, event)">حذف</button>
+        </div>
+      `;
+      pctList.appendChild(card);
+    });
+  }
+
+  render();
+</script>
+</body>
+</html>
